@@ -1,132 +1,1599 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EyeTrack Physio</title>
-  <link rel="stylesheet" href="styles.css" />
-  <link rel="manifest" href="manifest.json" />
-</head>
-<body>
-  <div class="app-container">
-    <!-- Header -->
-    <header class="app-header">
-      <div class="logo-title">
-        <div class="logo-icon">◎</div>
-        <div>
-          <h1>EyeTrack <span>Physio</span></h1>
-          <p class="subtitle">Visual tracking exercise prototype</p>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>roses.py — Floral Anatomical Heart</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #030306;
+        color: #f6eef8;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto,
+          sans-serif;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        cursor: grab;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+
+      /* Starting Date-Planner Intro */
+      .planner-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 35;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: radial-gradient(circle at top, #fff1f6, #f7dce6 65%, #efd0dc);
+        color: #3a1829;
+        transition: opacity 0.65s ease, transform 0.65s ease;
+      }
+      .planner-screen.hidden {
+        opacity: 0;
+        transform: scale(1.04);
+        pointer-events: none;
+      }
+      .planner-card {
+        width: min(640px, 100%);
+        background: rgba(255, 252, 253, 0.95);
+        border: 1px solid rgba(214, 109, 152, 0.25);
+        border-radius: 26px;
+        padding: 28px 24px;
+        box-shadow: 0 22px 60px rgba(130, 35, 78, 0.16);
+        text-align: center;
+      }
+      .progress-hearts {
+        display: flex;
+        justify-content: center;
+        gap: 14px;
+        margin-bottom: 18px;
+        font-size: 20px;
+      }
+      .progress-hearts span {
+        opacity: 0.28;
+        transition: transform 0.25s ease, opacity 0.25s ease;
+      }
+      .progress-hearts span.active {
+        opacity: 1;
+        transform: scale(1.2);
+        color: #e13b7e;
+      }
+      .step-pane {
+        display: none;
+      }
+      .step-pane.active {
+        display: block;
+      }
+      .planner-title {
+        font-size: clamp(24px, 4.2vw, 38px);
+        font-weight: 700;
+        color: #c93b74;
+        margin-bottom: 10px;
+      }
+      .planner-sub {
+        font-size: 14px;
+        color: #7b4e63;
+        margin-bottom: 22px;
+      }
+      .btn-row {
+        position: relative;
+        min-height: 110px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .p-btn {
+        padding: 12px 26px;
+        border-radius: 999px;
+        border: none;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+      .p-btn.primary {
+        background: linear-gradient(135deg, #ff5d9e, #d9387a);
+        color: #fff;
+        box-shadow: 0 10px 24px rgba(217, 56, 122, 0.3);
+      }
+      .p-btn.secondary {
+        background: #f2dfe7;
+        color: #6b3b50;
+      }
+      .picker-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+        text-align: left;
+      }
+      .picker-grid label {
+        display: block;
+        font-size: 12px;
+        color: #7b4e63;
+        margin-bottom: 6px;
+      }
+      .picker-grid input,
+      .picker-grid select {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid #e3b8ca;
+        background: #fff;
+        color: #3a1829;
+        font-size: 14px;
+      }
+      .place-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+      .place-item {
+        padding: 14px 8px;
+        border-radius: 16px;
+        border: 1.5px solid #edd0dc;
+        background: #fff;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+        color: #56273c;
+      }
+      .place-item.selected {
+        border-color: #df3d80;
+        background: #ffe7f1;
+        box-shadow: 0 0 0 3px rgba(223, 61, 128, 0.14);
+      }
+      .place-emoji {
+        display: block;
+        font-size: 24px;
+        margin-bottom: 4px;
+      }
+
+      /* Views Wrapper */
+      .view-layer {
+        position: fixed;
+        inset: 0;
+        display: none;
+        width: 100%;
+        height: 100%;
+      }
+      .view-layer.active {
+        display: block;
+      }
+      #ringView {
+        background: #020204;
+      }
+      #bouquetView {
+        background: #050508;
+      }
+
+      .summary-pill {
+        position: fixed;
+        top: 18px;
+        left: 18px;
+        z-index: 25;
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 130, 185, 0.35);
+        background: rgba(14, 10, 22, 0.72);
+        font-size: 12px;
+        color: #ffdbe9;
+        backdrop-filter: blur(10px);
+      }
+
+      .hud-top-right {
+        position: fixed;
+        top: 18px;
+        right: 18px;
+        z-index: 25;
+        display: flex;
+        gap: 10px;
+      }
+      .icon-btn {
+        min-width: 42px;
+        height: 42px;
+        padding: 0 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(12, 12, 22, 0.65);
+        color: #f6eef8;
+        font-size: 12.5px;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        backdrop-filter: blur(10px);
+        transition: transform 0.2s ease, border-color 0.2s ease;
+      }
+      .icon-btn:hover {
+        transform: scale(1.06);
+        border-color: rgba(120, 210, 255, 0.65);
+      }
+
+      .code-credits {
+        position: fixed;
+        left: 18px;
+        bottom: 76px;
+        z-index: 10;
+        width: min(440px, calc(100vw - 36px));
+        height: 120px;
+        overflow: hidden;
+        pointer-events: none;
+        mask-image: linear-gradient(
+          to bottom,
+          transparent,
+          black 22%,
+          black 80%,
+          transparent
+        );
+        -webkit-mask-image: linear-gradient(
+          to bottom,
+          transparent,
+          black 22%,
+          black 80%,
+          transparent
+        );
+      }
+      .code-scroll {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          monospace;
+        font-size: 11px;
+        line-height: 1.48;
+        color: rgba(235, 235, 245, 0.55);
+        white-space: pre;
+        animation: scrollCredits 26s linear infinite;
+      }
+      @keyframes scrollCredits {
+        0% {
+          transform: translateY(110px);
+        }
+        100% {
+          transform: translateY(-100%);
+        }
+      }
+
+      .cta-wrap {
+        position: fixed;
+        left: 50%;
+        bottom: 22px;
+        transform: translateX(-50%);
+        z-index: 20;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .cta-btn {
+        padding: 10px 18px;
+        border-radius: 999px;
+        border: 1px solid rgba(135, 215, 255, 0.42);
+        background: radial-gradient(
+          circle at top,
+          rgba(64, 155, 255, 0.24),
+          rgba(12, 12, 24, 0.84)
+        );
+        color: #eef8ff;
+        font-size: 13px;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        backdrop-filter: blur(12px);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+      .cta-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 28px rgba(90, 185, 255, 0.35);
+      }
+
+      .inside-hud {
+        position: fixed;
+        inset: 0;
+        z-index: 15;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        text-align: center;
+        opacity: 0;
+        transition: opacity 0.6s ease;
+      }
+      .inside-hud.active {
+        opacity: 1;
+      }
+      .pulse-ring {
+        width: 96px;
+        height: 96px;
+        border-radius: 999px;
+        border: 1.5px solid rgba(255, 95, 145, 0.65);
+        box-shadow: 0 0 36px rgba(235, 40, 95, 0.45),
+          inset 0 0 24px rgba(255, 80, 130, 0.25);
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        color: #ffd8e8;
+        margin-bottom: 18px;
+        transform: scale(var(--beat, 1));
+      }
+      .inside-title {
+        font-size: clamp(20px, 3.6vw, 30px);
+        font-weight: 600;
+        color: #ffe2ee;
+        text-shadow: 0 0 24px rgba(220, 30, 80, 0.65);
+        margin-bottom: 8px;
+      }
+      .inside-note {
+        max-width: 520px;
+        font-size: clamp(14px, 2.2vw, 17px);
+        line-height: 1.65;
+        color: rgba(255, 238, 246, 0.92);
+        text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9);
+        white-space: pre-line;
+      }
+
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(2, 2, 6, 0.78);
+        backdrop-filter: blur(8px);
+      }
+      .modal-backdrop.open {
+        display: flex;
+      }
+      .modal {
+        width: min(440px, 100%);
+        padding: 24px;
+        border-radius: 20px;
+        background: #0d0d18;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .modal h3 {
+        font-size: 18px;
+        margin-bottom: 14px;
+      }
+      .modal label {
+        display: block;
+        font-size: 12.5px;
+        color: #b9b6cc;
+        margin: 12px 0 6px;
+      }
+      .modal input,
+      .modal textarea {
+        width: 100%;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.05);
+        color: #fff;
+        padding: 10px 12px;
+        font-family: inherit;
+        font-size: 14px;
+      }
+      .modal textarea {
+        min-height: 96px;
+        resize: vertical;
+      }
+      .modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 16px;
+      }
+      .btn-secondary,
+      .btn-primary {
+        padding: 9px 16px;
+        border-radius: 10px;
+        border: none;
+        cursor: pointer;
+        font-size: 13.5px;
+      }
+      .btn-secondary {
+        background: rgba(255, 255, 255, 0.1);
+        color: #eee;
+      }
+      .btn-primary {
+        background: #ff4d8d;
+        color: #fff;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Starting Date-Planner Flow -->
+    <section class="planner-screen" id="plannerScreen">
+      <div class="planner-card">
+        <div class="progress-hearts" id="progressHearts">
+          <span class="active">♥</span><span>♥</span><span>♥</span><span>♥</span><span>♥</span>
+        </div>
+
+        <div class="step-pane active" data-step="0">
+          <div class="planner-title">Will you go on a date with me?</div>
+          <p class="planner-sub">Pick carefully — the heart is waiting.</p>
+          <div class="btn-row">
+            <button class="p-btn primary" id="yesBtn">Yes ♥</button>
+            <button class="p-btn secondary" id="noBtn">No</button>
+          </div>
+        </div>
+
+        <div class="step-pane" data-step="1">
+          <div class="planner-title">no way. NO WAY. 🎉</div>
+          <p class="planner-sub">Had a whole speech prepared for if you said no.</p>
+          <div class="btn-row">
+            <button class="p-btn primary" id="okayBtn">okay okay →</button>
+          </div>
+        </div>
+
+        <div class="step-pane" data-step="2">
+          <div class="planner-title">So… when are you free?</div>
+          <p class="planner-sub">Choose a day and vibe.</p>
+          <div class="picker-grid">
+            <div>
+              <label for="dateInput">Pick a date</label>
+              <input type="date" id="dateInput" />
+            </div>
+            <div>
+              <label for="timeInput">What time?</label>
+              <select id="timeInput">
+                <option value="5:00 PM — sunset coffee">5:00 PM — sunset coffee</option>
+                <option value="7:00 PM — dinner & walks">7:00 PM — dinner & walks</option>
+                <option value="8:30 PM — late night drive">8:30 PM — late night drive</option>
+              </select>
+            </div>
+          </div>
+          <button class="p-btn primary" id="toPlaceBtn">okay next →</button>
+        </div>
+
+        <div class="step-pane" data-step="3">
+          <div class="planner-title">Where should we go on our date? ✨</div>
+          <p class="planner-sub">Pick one, then choose your surprise.</p>
+          <div class="place-grid" id="placeGrid">
+            <button type="button" class="place-item selected" data-place="Makkah Madinah"><span class="place-emoji">🕋</span>Makkah Madinah</button>
+            <button type="button" class="place-item" data-place="Bhagalpur"><span class="place-emoji">🌆</span>Bhagalpur</button>
+            <button type="button" class="place-item" data-place="Malda"><span class="place-emoji">🥭</span>Malda</button>
+            <button type="button" class="place-item" data-place="Switzerland"><span class="place-emoji">🏔️</span>Switzerland</button>
+            <button type="button" class="place-item" data-place="Canada"><span class="place-emoji">🍁</span>Canada</button>
+            <button type="button" class="place-item" data-place="Turkey"><span class="place-emoji">🕌</span>Turkey</button>
+          </div>
+          <button class="p-btn primary" id="toSurpriseBtn">Next →</button>
+        </div>
+
+        <!-- NEW SLIDE: 3 Options (Heartbeat, Flowers, Ring) -->
+        <div class="step-pane" data-step="4">
+          <div class="planner-title">Pick your surprise ✨</div>
+          <p class="planner-sub">Tap one to open it.</p>
+          <div class="place-grid">
+            <button type="button" class="place-item choice-item" data-choice="heartbeat">
+              <span class="place-emoji">🫀</span>Heartbeat
+            </button>
+            <button type="button" class="place-item choice-item" data-choice="flowers">
+              <span class="place-emoji">💐</span>Flowers
+            </button>
+            <button type="button" class="place-item choice-item" data-choice="ring">
+              <span class="place-emoji">💍</span>Ring
+            </button>
+          </div>
         </div>
       </div>
-      <span class="badge">HACKATHON MVP · NO DEVICE REQUIRED</span>
-    </header>
+    </section>
 
-    <!-- Controls Section -->
-    <main class="main-content">
-      <section class="card settings-card">
-        <h2>Session settings</h2>
+    <!-- Shared Top HUD -->
+    <div class="summary-pill" id="summaryPill">Date Plan Ready</div>
+    <div class="hud-top-right">
+      <button class="icon-btn" id="switchChoiceBtn" title="Choose another">← Choice</button>
+      <button class="icon-btn" id="replayPlannerBtn" title="Replay intro">↺ Intro</button>
+      <button
+        class="icon-btn"
+        id="editBtn"
+        title="Personalize message"
+        aria-label="Personalize message"
+      >
+        ✎
+      </button>
+    </div>
 
-        <div class="field-group">
-          <label>Exercise mode</label>
-          <select id="exerciseMode">
-            <option value="Smooth tracking" selected>Smooth tracking</option>
-            <option value="Figure-of-8 pattern">Figure-of-8 pattern</option>
-            <option value="Saccadic movement">Saccadic movement</option>
-          </select>
+    <!-- VIEW 1: Heartbeat (roses.py — Floral Anatomical Heart) -->
+    <div class="view-layer" id="heartView">
+      <canvas id="scene"></canvas>
+
+      <div class="code-credits" aria-hidden="true">
+        <div class="code-scroll"># --- lub, dub, sixty times a minute
+def beat(t):
+    return pulse(t - 0.12) + 0.6 * pulse(t - 0.36)
+
+# --- what is inside
+def inside(aorta):
+    only = lily(color=BLUE)   # one flower, in the dark
+    only.rest = lambda: heart(depth + 1)
+    return only               # smaller, by 1 / 24
+
+# I looked inside my heart to see why it beats.
+# If it only beats because you are in it.
+while True:
+    camera.fall(into=aorta)
+    heart = inside(heart).rest()
+    heart.beat(t)</div>
+      </div>
+
+      <div class="inside-hud" id="insideHud">
+        <div class="pulse-ring" id="pulseRing">62 BPM</div>
+        <div class="inside-title" id="displayTitle">For You</div>
+        <div class="inside-note" id="displayNote">
+          In every quiet beat, every bloom, and every mile between us, you are my
+          favorite place to stay.
         </div>
+      </div>
 
-        <div class="field-group">
-          <div class="label-row">
-            <label>Light speed</label>
-            <span id="speedValue" class="highlight-text">1x</span>
-          </div>
-          <div class="speed-options">
-            <button class="speed-btn" onclick="setSpeed('0.5x')">0.5x</button>
-            <button class="speed-btn active" onclick="setSpeed('1x')">1x</button>
-            <button class="speed-btn" onclick="setSpeed('1.5x')">1.5x</button>
-            <button class="speed-btn" onclick="setSpeed('2x')">2x</button>
-            <button class="speed-btn" onclick="setSpeed('3x')">3x</button>
-          </div>
-          <div class="speed-range-text">
-            <span>🐢 Slow</span>
-            <span>Fast ⚡</span>
-          </div>
-        </div>
-
-        <div class="field-group">
-          <label>Session duration</label>
-          <select id="sessionDuration">
-            <option value="1 minute" selected>1 minute</option>
-            <option value="30 seconds (demo)">30 seconds (demo)</option>
-            <option value="2 minutes">2 minutes</option>
-          </select>
-        </div>
-
-        <div class="button-group">
-          <button id="startBtn" class="btn btn-primary" onclick="startSession()">▶ Start</button>
-          <button class="btn btn-secondary" onclick="pauseSession()">II Pause</button>
-        </div>
-        <button class="btn btn-danger" onclick="resetSession()">↻ Reset</button>
-
-        <p class="info-text">
-          Choose a speed multiplier: 0.5x is half speed, 1x is normal speed, and 2x is twice normal speed.
-        </p>
-      </section>
-
-      <!-- Exercise Box Area -->
-      <section class="card exercise-card">
-        <div class="exercise-header">
-          <h3>Exercise area</h3>
-          <span id="statusBadge" class="status-badge">Ready to begin</span>
-        </div>
-
-        <div class="canvas-area">
-          <canvas id="exerciseCanvas"></canvas>
-          <p id="placeholderText">
-            <strong>Your moving target will appear here</strong><br /><br />
-            Choose a mode and press Start.<br />
-            Keep your head comfortably still and follow the target with your eyes.
-          </p>
-        </div>
-
-        <!-- Progress Bar -->
-        <div class="progress-bar-container">
-          <div id="progressBar" class="progress-bar"></div>
-        </div>
-
-        <!-- Metrics Footer -->
-        <div class="metrics-grid">
-          <div class="metric-box">
-            <span class="metric-label">Time left</span>
-            <span id="timeLeft" class="metric-value">01:00</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">Cycles</span>
-            <span id="cycleCount" class="metric-value">0</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">Session</span>
-            <span id="sessionStatus" class="metric-value">Not started</span>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- Completion Modal Popup -->
-    <div id="completionModal" class="modal-overlay hidden">
-      <div class="modal-card">
-        <h2>Session complete ✨</h2>
-        <p id="modalDetails">
-          Mode: Smooth tracking. Speed: 1x. Cycles recorded: 0. Duration: 1 minute.
-        </p>
-        <p class="disclaimer">
-          Cycle count is an app estimate, not verified eye-tracking accuracy.
-        </p>
-        <button class="btn btn-modal" onclick="closeModal()">Back to app</button>
+      <div class="cta-wrap">
+        <button class="cta-btn" id="toggleViewBtn">Pull Back to Heart</button>
+        <button class="cta-btn" id="replayFallBtn">Fall Through Aorta</button>
       </div>
     </div>
-  </div>
 
-  <script src="script.js"></script>
-</body>
+    <!-- VIEW 2: Ring (ASCII 3D Diamond Ring Animation) -->
+    <div class="view-layer" id="ringView">
+      <canvas id="ringCanvas"></canvas>
+    </div>
+
+    <!-- VIEW 3: Flowers (Particle Bouquet — Exact Sequence) -->
+    <div class="view-layer" id="bouquetView">
+      <canvas id="bouquetCanvas"></canvas>
+    </div>
+
+    <!-- Personalize Modal -->
+    <div class="modal-backdrop" id="modalBackdrop">
+      <div class="modal">
+        <h3>Personalize Heart Message</h3>
+        <label for="nameInput">Her Name</label>
+        <input
+          id="nameInput"
+          type="text"
+          maxlength="40"
+          placeholder="e.g. Ayesha"
+        />
+        <label for="noteInput">Love Note (Inside the Heart)</label>
+        <textarea
+          id="noteInput"
+          maxlength="280"
+          placeholder="Write your message..."
+        ></textarea>
+        <div class="modal-actions">
+          <button class="btn-secondary" id="cancelBtn">Cancel</button>
+          <button class="btn-primary" id="saveBtn">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ================= PLANNER FLOW & VIEW SWITCHING =================
+      const plannerScreen = document.getElementById('plannerScreen');
+      const stepPanes = [...document.querySelectorAll('.step-pane')];
+      const progressHearts = [...document.querySelectorAll('#progressHearts span')];
+      const noBtn = document.getElementById('noBtn');
+      const summaryPill = document.getElementById('summaryPill');
+      const heartView = document.getElementById('heartView');
+      const ringView = document.getElementById('ringView');
+      const bouquetView = document.getElementById('bouquetView');
+      const editBtn = document.getElementById('editBtn');
+
+      let selectedPlace = 'Makkah Madinah';
+      let activeView = null; // 'heartbeat' | 'flowers' | 'ring'
+
+      function goPlannerStep(step) {
+        stepPanes.forEach((pane, idx) => pane.classList.toggle('active', idx === step));
+        progressHearts.forEach((h, idx) => h.classList.toggle('active', idx <= step));
+      }
+
+      noBtn.addEventListener('mouseenter', () => {
+        const dx = (Math.random() - 0.5) * 200;
+        const dy = (Math.random() - 0.5) * 65;
+        noBtn.style.transform = `translate(${dx}px, ${dy}px)`;
+      });
+      noBtn.addEventListener('click', () => goPlannerStep(1));
+      document.getElementById('okayBtn').addEventListener('click', () => goPlannerStep(0));
+      document.getElementById('yesBtn').addEventListener('click', () => goPlannerStep(2));
+      document.getElementById('toPlaceBtn').addEventListener('click', () => goPlannerStep(3));
+      document.getElementById('toSurpriseBtn').addEventListener('click', () => goPlannerStep(4));
+
+      document.querySelectorAll('#placeGrid .place-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#placeGrid .place-item').forEach((b) => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          selectedPlace = btn.dataset.place;
+        });
+      });
+
+      function showChosenView(choice) {
+        const d = document.getElementById('dateInput').value || 'Tonight';
+        const t = document.getElementById('timeInput').value.split('—')[0].trim();
+        summaryPill.textContent = `${selectedPlace} · ${d} · ${t}`;
+
+        activeView = choice;
+        heartView.classList.toggle('active', choice === 'heartbeat');
+        bouquetView.classList.toggle('active', choice === 'flowers');
+        ringView.classList.toggle('active', choice === 'ring');
+        editBtn.style.display = choice === 'heartbeat' ? 'grid' : 'none';
+
+        plannerScreen.classList.add('hidden');
+
+        if (choice === 'heartbeat') {
+          resizeHeart();
+          startHeartFallIntro();
+        } else if (choice === 'ring') {
+          resizeRing();
+          ringStartTime = performance.now();
+        } else if (choice === 'flowers') {
+          resizeBouquet();
+          bouquetStartTime = performance.now();
+        }
+      }
+
+      document.querySelectorAll('.choice-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.choice-item').forEach((b) => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          showChosenView(btn.dataset.choice);
+        });
+      });
+
+      document.getElementById('switchChoiceBtn').addEventListener('click', () => {
+        goPlannerStep(4);
+        plannerScreen.classList.remove('hidden');
+      });
+
+      document.getElementById('replayPlannerBtn').addEventListener('click', () => {
+        goPlannerStep(0);
+        noBtn.style.transform = '';
+        plannerScreen.classList.remove('hidden');
+      });
+
+      // ================= VIEW 1: HEARTBEAT (roses.py) =================
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d');
+
+      const STORAGE_KEY = 'floral_heart_personalization_v1';
+      const defaults = {
+        name: 'My Love',
+        note: 'In every quiet beat, every bloom, and every mile between us, you are my favorite place to stay.',
+      };
+
+      function loadPersonalization() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+          return { ...defaults, ...(saved || {}) };
+        } catch {
+          return { ...defaults };
+        }
+      }
+
+      let stateData = loadPersonalization();
+      const displayTitle = document.getElementById('displayTitle');
+      const displayNote = document.getElementById('displayNote');
+      const insideHud = document.getElementById('insideHud');
+      const pulseRing = document.getElementById('pulseRing');
+      const toggleViewBtn = document.getElementById('toggleViewBtn');
+      const replayFallBtn = document.getElementById('replayFallBtn');
+
+      function applyPersonalization() {
+        displayTitle.textContent = `Inside ${stateData.name}'s Place in My Heart`;
+        displayNote.textContent = stateData.note;
+      }
+      applyPersonalization();
+
+      let width = 0,
+        height = 0,
+        dpr = 1;
+      function resizeHeart() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeHeart();
+      window.addEventListener('resize', resizeHeart);
+
+      function heartPoint(t, scale = 1) {
+        const x = 16 * Math.pow(Math.sin(t), 3);
+        const y = -(
+          13 * Math.cos(t) -
+          5 * Math.cos(2 * t) -
+          2 * Math.cos(3 * t) -
+          Math.cos(4 * t)
+        );
+        return { x: x * scale, y: y * scale };
+      }
+
+      const particles = [];
+      const PARTICLE_COUNT = 820;
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const t = Math.random() * Math.PI * 2;
+        const layer = Math.random();
+        const base = heartPoint(t, 11.2 * (0.28 + 0.72 * Math.sqrt(layer)));
+        const zSpread = (Math.random() - 0.5) * 145 * Math.sqrt(layer + 0.12);
+        const pick = Math.random();
+        let color;
+        if (pick < 0.56) color = [212, 22, 62];
+        else if (pick < 0.84) color = [105, 12, 42];
+        else color = [148, 72, 220];
+
+        particles.push({
+          x: base.x + (Math.random() - 0.5) * 18,
+          y: base.y + (Math.random() - 0.5) * 18,
+          z: zSpread,
+          size: 2.4 + Math.random() * 6.2,
+          rot: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 0.015,
+          phase: Math.random() * Math.PI * 2,
+          color,
+        });
+      }
+
+      const filaments = [];
+      const FILAMENT_COUNT = 64;
+      for (let i = 0; i < FILAMENT_COUNT; i++) {
+        const angle = (i / FILAMENT_COUNT) * Math.PI * 2;
+        const radius = 10 + Math.random() * 34;
+        const length = 110 + Math.random() * 145;
+        const segments = 16;
+        filaments.push({
+          angle,
+          radius,
+          length,
+          segments,
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+
+      let rotY = 0.22;
+      let rotX = -0.06;
+      let targetRotY = rotY;
+      let targetRotX = rotX;
+      let isDragging = false;
+      let lastX = 0,
+        lastY = 0;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        targetRotY += dx * 0.007;
+        targetRotX = Math.max(-0.9, Math.min(0.9, targetRotX + dy * 0.005));
+      });
+      window.addEventListener('pointerup', () => {
+        isDragging = false;
+      });
+
+      let camDepth = 1.0;
+      let targetDepth = 1.0;
+      let introTimer = 0;
+      let autoIntro = false;
+
+      function syncButtons() {
+        const isInside = targetDepth > 0.55;
+        toggleViewBtn.textContent = isInside
+          ? 'Pull Back to Heart'
+          : 'Look Inside Heart';
+        insideHud.classList.toggle('active', isInside);
+      }
+      syncButtons();
+
+      function startHeartFallIntro() {
+        autoIntro = true;
+        introTimer = 0;
+        camDepth = 1.25;
+        targetDepth = 1.0;
+        syncButtons();
+      }
+
+      toggleViewBtn.addEventListener('click', () => {
+        autoIntro = false;
+        targetDepth = targetDepth > 0.55 ? 0.0 : 1.0;
+        syncButtons();
+      });
+
+      replayFallBtn.addEventListener('click', () => {
+        startHeartFallIntro();
+      });
+
+      const modalBackdrop = document.getElementById('modalBackdrop');
+      const cancelBtn = document.getElementById('cancelBtn');
+      const saveBtn = document.getElementById('saveBtn');
+      const nameInput = document.getElementById('nameInput');
+      const noteInput = document.getElementById('noteInput');
+
+      editBtn.addEventListener('click', () => {
+        nameInput.value = stateData.name;
+        noteInput.value = stateData.note;
+        modalBackdrop.classList.add('open');
+      });
+      cancelBtn.addEventListener('click', () =>
+        modalBackdrop.classList.remove('open')
+      );
+      saveBtn.addEventListener('click', () => {
+        stateData = {
+          name: (nameInput.value || '').trim() || defaults.name,
+          note: (noteInput.value || '').trim() || defaults.note,
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(stateData));
+        } catch {}
+        applyPersonalization();
+        modalBackdrop.classList.remove('open');
+      });
+
+      function pulse(x, w = 0.055) {
+        return Math.exp(-Math.pow(x / w, 2));
+      }
+
+      function heartbeat(tSec) {
+        const period = 60 / 62;
+        const p = (tSec % period) / period;
+        const lub = pulse(p - 0.14, 0.048);
+        const dub = 0.62 * pulse(p - 0.34, 0.058);
+        return { val: lub + dub, scale: 1 + 0.14 * (lub + dub) };
+      }
+
+      function project(x, y, z, fov, cx, cy) {
+        const denom = fov + z + 420;
+        if (denom <= 25) return null;
+        const scale = fov / denom;
+        return { x: cx + x * scale, y: cy + y * scale, scale };
+      }
+
+      function rotate3D(x, y, z, rx, ry) {
+        const cy = Math.cos(ry),
+          sy = Math.sin(ry);
+        const x1 = x * cy + z * sy;
+        const z1 = -x * sy + z * cy;
+        const cx = Math.cos(rx),
+          sx = Math.sin(rx);
+        const y2 = y * cx - z1 * sx;
+        const z2 = y * sx + z1 * cx;
+        return { x: x1, y: y2, z: z2 };
+      }
+
+      let lastNow = performance.now();
+      let elapsed = 0;
+
+      function renderHeart(now) {
+        const dt = Math.min(0.05, (now - lastNow) / 1000);
+        lastNow = now;
+
+        if (activeView === 'heartbeat') {
+          elapsed += dt;
+
+          if (autoIntro) {
+            introTimer += dt;
+            if (introTimer < 2.2) targetDepth = 1.05;
+            else if (introTimer < 4.4) targetDepth = 0.55;
+            else {
+              targetDepth = 0.0;
+              autoIntro = false;
+            }
+            syncButtons();
+          }
+
+          camDepth += (targetDepth - camDepth) * 0.032;
+
+          const hb = heartbeat(elapsed);
+          pulseRing.style.setProperty('--beat', (1 + 0.16 * hb.val).toFixed(3));
+
+          if (!isDragging) targetRotY += 0.0028;
+          rotY += (targetRotY - rotY) * 0.08;
+          rotX += (targetRotX - rotX) * 0.08;
+
+          ctx.fillStyle = '#030306';
+          ctx.fillRect(0, 0, width, height);
+
+          const cx = width * 0.5;
+          const cy = height * 0.52;
+          const zoomFactor = 1 + camDepth * 3.1;
+          const fov = 540 + camDepth * 680;
+          const heartScale =
+            (Math.min(width, height) / 530) * hb.scale * zoomFactor;
+
+          const glow = ctx.createRadialGradient(
+            cx,
+            cy,
+            8,
+            cx,
+            cy,
+            Math.max(width, height) * 0.52
+          );
+          glow.addColorStop(0, `rgba(215, 24, 78, ${0.14 + hb.val * 0.18})`);
+          glow.addColorStop(0.55, `rgba(92, 18, 72, ${0.06 + hb.val * 0.06})`);
+          glow.addColorStop(1, 'rgba(3, 3, 6, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, width, height);
+
+          const projected = [];
+          for (const p of particles) {
+            const localPulse = 1 + 0.035 * hb.val * Math.cos(p.phase * 0.25);
+            const r = rotate3D(
+              p.x * heartScale * localPulse,
+              p.y * heartScale * localPulse,
+              p.z * heartScale,
+              rotX,
+              rotY
+            );
+            const pr = project(r.x, r.y, r.z, fov, cx, cy);
+            if (pr) projected.push({ p, r, pr });
+          }
+          projected.sort((a, b) => b.r.z - a.r.z);
+
+          for (const { p, pr } of projected) {
+            const fadeInside = 1 - Math.min(0.62, camDepth * 0.62);
+            const alpha =
+              Math.max(0.06, Math.min(0.92, pr.scale * 0.88)) * fadeInside;
+            const radius = Math.max(1.2, p.size * pr.scale);
+
+            ctx.save();
+            ctx.translate(pr.x, pr.y);
+            ctx.rotate(p.rot + elapsed * p.spin * 16);
+            ctx.fillStyle = `rgba(${p.color[0]}, ${p.color[1]}, ${p.color[2]}, ${alpha})`;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, radius * 1.18, radius * 0.62, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          const aortaOrigin = rotate3D(0, -135 * heartScale, 0, rotX, rotY);
+          for (const f of filaments) {
+            ctx.beginPath();
+            let started = false;
+            for (let s = 0; s <= f.segments; s++) {
+              const frac = s / f.segments;
+              const sway =
+                Math.sin(elapsed * 2.0 + f.phase + frac * 3.6) *
+                (16 + hb.val * 8) *
+                frac;
+              const spread = f.radius * (0.28 + frac * 1.9);
+              const lx = Math.cos(f.angle) * spread + sway;
+              const ly = -frac * f.length * heartScale;
+              const lz =
+                Math.sin(f.angle) * spread +
+                Math.cos(elapsed * 1.6 + f.phase + frac * 2.6) * 14 * frac;
+              const r = rotate3D(
+                aortaOrigin.x + lx,
+                aortaOrigin.y + ly,
+                lz,
+                rotX,
+                rotY
+              );
+              const pr = project(r.x, r.y, r.z, fov, cx, cy);
+              if (!pr) continue;
+              if (!started) {
+                ctx.moveTo(pr.x, pr.y);
+                started = true;
+              } else ctx.lineTo(pr.x, pr.y);
+            }
+            const cyanAlpha = 0.25 + camDepth * 0.45 + hb.val * 0.14;
+            ctx.strokeStyle = `rgba(92, 218, 255, ${Math.min(0.9, cyanAlpha)})`;
+            ctx.lineWidth = 1.2 + camDepth * 0.8;
+            ctx.stroke();
+          }
+        }
+
+        requestAnimationFrame(renderHeart);
+      }
+      requestAnimationFrame(renderHeart);
+
+      // ================= VIEW 2: RING (ASCII 3D Diamond Ring Animation) =================
+      const rCanvas = document.getElementById('ringCanvas');
+      const rCtx = rCanvas.getContext('2d');
+
+      let rWidth = 0,
+        rHeight = 0,
+        rDpr = 1;
+
+      function resizeRing() {
+        rDpr = Math.min(window.devicePixelRatio || 1, 2);
+        rWidth = window.innerWidth;
+        rHeight = window.innerHeight;
+        rCanvas.width = Math.floor(rWidth * rDpr);
+        rCanvas.height = Math.floor(rHeight * rDpr);
+        rCtx.setTransform(rDpr, 0, 0, rDpr, 0, 0);
+      }
+      resizeRing();
+      window.addEventListener('resize', resizeRing);
+
+      const GLYPHS = ' .:-=+*#%@';
+      const TAU = Math.PI * 2;
+      const rPoints = [];
+
+      const BAND_R = 1.05;
+      const TUBE_R = 0.14;
+      for (let i = 0; i < 64; i++) {
+        const theta = (i / 64) * TAU;
+        for (let j = 0; j < 20; j++) {
+          const phi = (j / 20) * TAU;
+          const r = BAND_R + TUBE_R * Math.cos(phi);
+          const x = r * Math.cos(theta);
+          const y = r * Math.sin(theta) + 0.15;
+          const z = TUBE_R * Math.sin(phi);
+          const nx = Math.cos(phi) * Math.cos(theta);
+          const ny = Math.cos(phi) * Math.sin(theta);
+          const nz = Math.sin(phi);
+          rPoints.push({ x, y, z, nx, ny, nz, part: 'band', hOrder: (y + 1.2) / 2.4 });
+        }
+      }
+
+      const prongAngles = [0.4, Math.PI - 0.4, Math.PI + 0.4, TAU - 0.4];
+      for (const a of prongAngles) {
+        for (let s = 0; s <= 16; s++) {
+          const t = s / 16;
+          const radius = 0.42 - t * 0.14;
+          const x = Math.cos(a) * radius;
+          const z = Math.sin(a) * radius;
+          const y = 1.08 + t * 0.56;
+          rPoints.push({
+            x,
+            y,
+            z,
+            nx: Math.cos(a),
+            ny: 0.2,
+            nz: Math.sin(a),
+            part: 'prong',
+            hOrder: 0.55 + t * 0.25,
+          });
+        }
+      }
+
+      const SIDES = 12;
+      for (let i = 0; i < SIDES; i++) {
+        const a0 = (i / SIDES) * TAU;
+        const a1 = ((i + 1) / SIDES) * TAU;
+        const midA = (a0 + a1) * 0.5;
+
+        for (let u = 0; u <= 8; u++) {
+          const f = u / 8;
+          const r = f * 0.52;
+          const y = 1.04 + f * 0.34;
+          for (let v = 0; v <= 4; v++) {
+            const a = a0 + (a1 - a0) * (v / 4);
+            rPoints.push({
+              x: Math.cos(a) * r,
+              y,
+              z: Math.sin(a) * r,
+              nx: Math.cos(midA) * 0.7,
+              ny: -0.6,
+              nz: Math.sin(midA) * 0.7,
+              part: 'diamond',
+              hOrder: 0.68 + f * 0.14,
+            });
+          }
+        }
+
+        for (let u = 0; u <= 7; u++) {
+          const f = u / 7;
+          const r = 0.52 * (1 - f * 0.56);
+          const y = 1.38 + f * 0.28;
+          for (let v = 0; v <= 4; v++) {
+            const a = a0 + (a1 - a0) * (v / 4);
+            rPoints.push({
+              x: Math.cos(a) * r,
+              y,
+              z: Math.sin(a) * r,
+              nx: Math.cos(midA) * 0.5,
+              ny: 0.85,
+              nz: Math.sin(midA) * 0.5,
+              part: 'diamond',
+              hOrder: 0.82 + f * 0.18,
+            });
+          }
+        }
+      }
+
+      const orbitDots = Array.from({ length: 240 }, (_, i) => {
+        const ang = (i / 240) * TAU * 2;
+        const rad = 1.55 + ((i * 37) % 100) * 0.008;
+        const tilt = ((i % 7) - 3) * 0.07;
+        return { ang, rad, tilt, glyph: i % 3 === 0 ? '+' : '.' };
+      });
+
+      let rRotY = 0.45,
+        rRotX = -0.18,
+        rTargetRotY = rRotY,
+        rTargetRotX = rRotX;
+      let rDragging = false,
+        rLastX = 0,
+        rLastY = 0;
+
+      rCanvas.addEventListener('pointerdown', (e) => {
+        rDragging = true;
+        rLastX = e.clientX;
+        rLastY = e.clientY;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!rDragging) return;
+        rTargetRotY += (e.clientX - rLastX) * 0.007;
+        rTargetRotX = Math.max(-0.9, Math.min(0.9, rTargetRotX + (e.clientY - rLastY) * 0.005));
+        rLastX = e.clientX;
+        rLastY = e.clientY;
+      });
+      window.addEventListener('pointerup', () => (rDragging = false));
+
+      let ringStartTime = performance.now();
+
+      function renderRing(now) {
+        if (activeView === 'ring') {
+          const t = (now - ringStartTime) / 1000;
+          const cycle = (t % 24.2) / 24.2;
+
+          const reveal =
+            cycle < 0.14
+              ? cycle / 0.14
+              : cycle > 0.93
+              ? Math.max(0, (1 - cycle) / 0.07)
+              : 1;
+
+          if (!rDragging) rTargetRotY += 0.016;
+          rRotY += (rTargetRotY - rRotY) * 0.1;
+          rRotX += (rTargetRotX - rRotX) * 0.1;
+
+          rCtx.fillStyle = '#020204';
+          rCtx.fillRect(0, 0, rWidth, rHeight);
+
+          const cx = rWidth * 0.5;
+          const cy = rHeight * 0.56;
+          const scale = Math.min(rWidth, rHeight) * 0.25;
+          const fov = 4.2;
+
+          const lx = Math.cos(t * 1.4) * 0.8;
+          const ly = 0.65;
+          const lz = Math.sin(t * 1.4) * 0.8;
+          const lLen = Math.hypot(lx, ly, lz);
+
+          const fontSize = Math.max(9, Math.min(13, Math.round(rWidth / 46)));
+          rCtx.font = `${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+          rCtx.textAlign = 'center';
+          rCtx.textBaseline = 'middle';
+
+          const projected = [];
+          for (const p of rPoints) {
+            if (p.hOrder > reveal + 0.04) continue;
+            const edgeBoost = Math.max(0, 1 - Math.abs(p.hOrder - reveal) * 14);
+
+            const r = rotate3D(p.x, p.y, p.z, rRotX, rRotY);
+            const rn = rotate3D(p.nx, p.ny, p.nz, rRotX, rRotY);
+            const denom = fov - r.z;
+            if (denom <= 0.4) continue;
+
+            const s = fov / denom;
+            const px = cx + r.x * scale * s;
+            const py = cy - r.y * scale * s;
+
+            const diff = Math.max(
+              0,
+              (rn.x * lx + rn.y * ly + rn.z * lz) / lLen
+            );
+            const spec = Math.pow(diff, p.part === 'diamond' ? 2.2 : 4.0);
+            const intensity = Math.min(
+              1,
+              0.22 + diff * 0.55 + spec * 0.45 + edgeBoost * 0.5
+            );
+
+            const gi = Math.min(
+              GLYPHS.length - 1,
+              Math.floor(intensity * (GLYPHS.length - 1))
+            );
+
+            projected.push({
+              px,
+              py,
+              z: r.z,
+              ch: GLYPHS[gi],
+              alpha: Math.min(1, 0.35 + intensity * 0.65),
+              part: p.part,
+            });
+          }
+
+          projected.sort((a, b) => a.z - b.z);
+
+          for (const item of projected) {
+            rCtx.fillStyle =
+              item.part === 'diamond'
+                ? `rgba(232, 246, 255, ${item.alpha})`
+                : `rgba(244, 246, 255, ${item.alpha})`;
+            rCtx.fillText(item.ch, item.px, item.py);
+          }
+
+          for (const d of orbitDots) {
+            const ang = d.ang + t * 0.65;
+            const ox = Math.cos(ang) * d.rad;
+            const oz = Math.sin(ang) * d.rad;
+            const oy = 0.25 + Math.sin(ang * 2 + d.tilt * 10) * 0.22;
+            const r = rotate3D(ox, oy, oz, rRotX + 0.32, rRotY * 0.35);
+            const denom = fov - r.z;
+            if (denom <= 0.4) continue;
+            const s = fov / denom;
+            const px = cx + r.x * scale * s;
+            const py = cy - r.y * scale * s;
+            const twinkle = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 4 + d.ang * 5));
+            rCtx.fillStyle = `rgba(210, 235, 255, ${twinkle * reveal})`;
+            rCtx.fillText(d.glyph, px, py);
+          }
+
+          if (reveal > 0.85) {
+            const topR = rotate3D(0, 1.72, 0, rRotX, rRotY);
+            const topS = fov / (fov - topR.z);
+            const tx = cx + topR.x * scale * topS;
+            const ty = cy - topR.y * scale * topS;
+            const flare = 12 + Math.sin(t * 7) * 6;
+            rCtx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+            rCtx.lineWidth = 1.4;
+            rCtx.beginPath();
+            rCtx.moveTo(tx - flare, ty);
+            rCtx.lineTo(tx + flare, ty);
+            rCtx.moveTo(tx, ty - flare * 1.4);
+            rCtx.lineTo(tx, ty + flare * 1.4);
+            rCtx.stroke();
+          }
+        }
+
+        requestAnimationFrame(renderRing);
+      }
+      requestAnimationFrame(renderRing);
+
+      // ================= VIEW 3: FLOWERS (Particle Bouquet — Exact Sequence) =================
+      const bCanvas = document.getElementById('bouquetCanvas');
+      const bCtx = bCanvas.getContext('2d');
+
+      let bWidth = 0,
+        bHeight = 0,
+        bDpr = 1;
+
+      function resizeBouquet() {
+        bDpr = Math.min(window.devicePixelRatio || 1, 2);
+        bWidth = window.innerWidth;
+        bHeight = window.innerHeight;
+        bCanvas.width = Math.floor(bWidth * bDpr);
+        bCanvas.height = Math.floor(bHeight * bDpr);
+        bCtx.setTransform(bDpr, 0, 0, bDpr, 0, 0);
+      }
+      resizeBouquet();
+      window.addEventListener('resize', resizeBouquet);
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const rand = mulberry32(20261231);
+
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const smoothstep = (e0, e1, x) => {
+        const t = clamp01((x - e0) / (e1 - e0));
+        return t * t * (3 - 2 * t);
+      };
+
+      const stemDots = [];
+      for (let i = 0; i < 160; i++) {
+        const t = i / 159;
+        stemDots.push({
+          x: (rand() - 0.5) * 4,
+          y: 78 - t * 188,
+          z: (rand() - 0.5) * 4,
+          r: 1.3 + rand() * 0.9,
+          color: [98, 152, 92],
+          reveal: 0.0 + t * 0.08,
+        });
+      }
+
+      const tulips = [];
+      const tulipSpecs = [
+        [0, -112, 12, 0.0],
+        [-22, -102, 8, -0.22],
+        [22, -102, 8, 0.22],
+        [-42, -88, 4, -0.42],
+        [42, -88, 4, 0.42],
+      ];
+      for (const [bx, by, bz, tilt] of tulipSpecs) {
+        for (let i = 0; i < 110; i++) {
+          const u = rand();
+          const a = rand() * Math.PI * 2;
+          const cupR = (4 + Math.sin(u * Math.PI) * 18) * rand();
+          const px = bx + Math.cos(a) * cupR + (u - 0.5) * 28 * tilt;
+          const py = by - (u - 0.5) * 44;
+          const pz = bz + Math.sin(a) * cupR;
+          const isTip = u > 0.72;
+          tulips.push({
+            x: px,
+            y: py,
+            z: pz,
+            targetX: px * 1.35,
+            targetY: py - 8,
+            color: isTip ? [252, 232, 236] : [224, 134, 148],
+            size: 1.4 + rand() * 1.7,
+            phase: rand() * Math.PI * 2,
+            reveal: 0.06 + rand() * 0.09,
+          });
+        }
+      }
+
+      const mintClusters = [];
+      for (let c = 0; c < 17; c++) {
+        const frac = c / 16;
+        const ang = -Math.PI * 0.92 + frac * Math.PI * 0.84;
+        const rad = 148 + Math.sin(frac * Math.PI) * 24;
+        const cx0 = Math.cos(ang) * rad * 1.15;
+        const cy0 = -45 + Math.sin(ang) * rad * 0.72;
+        for (let i = 0; i < 42; i++) {
+          const a = rand() * Math.PI * 2;
+          const r = Math.pow(rand(), 0.6) * 20;
+          mintClusters.push({
+            x: cx0 + Math.cos(a) * r,
+            y: cy0 + Math.sin(a) * r * 0.9,
+            z: (rand() - 0.5) * 28,
+            color: rand() > 0.35 ? [108, 198, 178] : [168, 228, 212],
+            size: 1.2 + rand() * 1.6,
+            phase: rand() * Math.PI * 2,
+            reveal: 0.16 + frac * 0.12 + rand() * 0.06,
+          });
+        }
+      }
+
+      const blooms = [];
+      const roseSpots = [
+        [0, -82, 22, 34], [-58, -68, 18, 30], [58, -68, 18, 30],
+        [-96, -34, 14, 26], [96, -34, 14, 26], [-32, -26, 26, 28],
+        [34, -26, 26, 28], [0, -124, 16, 25], [-74, -108, 12, 24],
+        [74, -108, 12, 24],
+      ];
+      for (const [rx, ry, rz, rad] of roseSpots) {
+        for (let i = 0; i < 140; i++) {
+          const th = rand() * Math.PI * 2;
+          const sp = Math.pow(rand(), 0.65) * rad;
+          const rim = sp > rad * 0.72;
+          blooms.push({
+            x: rx + Math.cos(th) * sp,
+            y: ry + Math.sin(th) * sp * 0.85,
+            z: rz + (rand() - 0.5) * 16,
+            color: rim ? [248, 214, 218] : rand() > 0.5 ? [226, 118, 134] : [244, 172, 166],
+            size: rim ? 1.3 + rand() * 1.2 : 1.7 + rand() * 2.0,
+            phase: rand() * Math.PI * 2,
+            reveal: 0.18 + rand() * 0.18,
+          });
+        }
+      }
+
+      const daisySpots = [
+        [-48, -96, 36], [48, -96, 36], [0, -52, 42],
+        [-84, -56, 34], [84, -56, 34], [0, -98, 44],
+      ];
+      for (const [dx, dy, dz] of daisySpots) {
+        for (let i = 0; i < 56; i++) {
+          const core = i < 12;
+          const a = (i / 56) * Math.PI * 2 + rand() * 0.2;
+          const r = core ? rand() * 5.5 : 6.5 + rand() * 14;
+          blooms.push({
+            x: dx + Math.cos(a) * r,
+            y: dy + Math.sin(a) * r * 0.88,
+            z: dz + (rand() - 0.5) * 6,
+            color: core ? [248, 206, 56] : [252, 250, 254],
+            size: core ? 2.0 : 1.7 + rand() * 1.3,
+            phase: rand() * Math.PI * 2,
+            reveal: 0.28 + rand() * 0.14,
+          });
+        }
+      }
+
+      const latticeSegments = [];
+      const rows = 14;
+      for (let r = 0; r < rows; r++) {
+        const t0 = r / rows;
+        const t1 = (r + 1) / rows;
+        const y0 = 112 - t0 * 155;
+        const y1 = 112 - t1 * 155;
+        const w0 = 16 + Math.pow(t0, 1.35) * 112;
+        const w1 = 16 + Math.pow(t1, 1.35) * 112;
+        const cols = 10;
+        for (let c = 0; c < cols; c++) {
+          const u0 = -1 + (2 * c) / cols;
+          const u1 = -1 + (2 * (c + 1)) / cols;
+          const x00 = u0 * w0, x10 = u1 * w0;
+          const x01 = u0 * w1, x11 = u1 * w1;
+          latticeSegments.push([x00, y0, x11, y1]);
+          latticeSegments.push([x10, y0, x01, y1]);
+        }
+      }
+
+      const wrapperDots = [];
+      for (let i = 0; i < 2600; i++) {
+        const t = rand();
+        const side = rand() > 0.5 ? 1 : -1;
+        const u = Math.pow(rand(), 0.78);
+        const halfW = 18 + Math.pow(t, 0.85) * 208;
+        const wave = Math.sin(t * 18 + side * 1.4) * 10 * t;
+        const x = side * u * halfW + (rand() - 0.5) * 10;
+        const y = 168 - t * 265 + wave * 0.4;
+        const diag = Math.abs(Math.sin((x + y) * 0.085)) > 0.72 || Math.abs(Math.sin((x - y) * 0.085)) > 0.72;
+        const isEdge = u > 0.86 || t > 0.91;
+        if (!diag && !isEdge && rand() > 0.25) continue;
+
+        wrapperDots.push({
+          x,
+          y,
+          z: 28 + (rand() - 0.5) * 24,
+          size: isEdge ? 1.5 + rand() * 1.2 : 0.95 + rand() * 1.0,
+          alpha: isEdge ? 0.92 : 0.52 + rand() * 0.35,
+          reveal: 0.42 + t * 0.22 + rand() * 0.08,
+        });
+      }
+
+      const ribbonDots = [];
+      for (let i = 0; i < 320; i++) {
+        const k = i / 319;
+        const side = k < 0.5 ? -1 : 1;
+        const a = (k % 0.5) * Math.PI * 4;
+        ribbonDots.push({
+          x: side * (16 + Math.sin(a) * 42),
+          y: 62 + Math.cos(a) * 16 - Math.abs(Math.sin(a)) * 6,
+          z: 48,
+          color: [232, 34, 62],
+          size: 1.8,
+          reveal: 0.54 + k * 0.08,
+        });
+      }
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 140; i++) {
+          const d = i / 139;
+          const baseX = side * (14 + d * 42);
+          const baseY = 72 + d * 188;
+          for (let w = -2; w <= 2; w++) {
+            ribbonDots.push({
+              x: baseX + w * 2.6 + Math.sin(d * 7 + side) * 4,
+              y: baseY,
+              z: 46,
+              color: w === 0 ? [255, 78, 108] : [210, 26, 52],
+              size: 1.6,
+              reveal: 0.56 + d * 0.1,
+            });
+          }
+        }
+      }
+
+      let dragX = 0,
+        dragY = 0,
+        targetDragX = 0,
+        targetDragY = 0;
+      let bDragging = false,
+        bLastX = 0,
+        bLastY = 0;
+
+      bCanvas.addEventListener('pointerdown', (e) => {
+        bDragging = true;
+        bLastX = e.clientX;
+        bLastY = e.clientY;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!bDragging) return;
+        targetDragX = Math.max(-140, Math.min(140, targetDragX + (e.clientX - bLastX) * 0.45));
+        targetDragY = Math.max(-90, Math.min(90, targetDragY + (e.clientY - bLastY) * 0.45));
+        bLastX = e.clientX;
+        bLastY = e.clientY;
+      });
+      window.addEventListener('pointerup', () => (bDragging = false));
+
+      let bouquetStartTime = performance.now();
+
+      function renderBouquet(now) {
+        if (activeView === 'flowers') {
+          const t = (now - bouquetStartTime) / 1000;
+          const p = (t % 24) / 24;
+
+          const zoomIn = smoothstep(0.66, 0.92, p) * 0.68;
+          const panX = Math.sin(smoothstep(0.66, 0.96, p) * Math.PI * 1.2) * -36;
+          const panY = smoothstep(0.66, 0.94, p) * 54;
+
+          dragX += (targetDragX - dragX) * 0.08;
+          dragY += (targetDragY - dragY) * 0.08;
+
+          bCtx.fillStyle = '#050508';
+          bCtx.fillRect(0, 0, bWidth, bHeight);
+
+          const baseScale = Math.min(bWidth, bHeight) / 470;
+          const scale = baseScale * (1 + zoomIn);
+          const cx = bWidth * 0.5 + dragX + panX * scale;
+          const cy = bHeight * 0.52 + dragY + panY * scale;
+
+          const drawDot = (x, y, col, r, alpha) => {
+            if (alpha <= 0.02) return;
+            bCtx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${alpha})`;
+            bCtx.beginPath();
+            bCtx.arc(cx + x * scale, cy + y * scale, Math.max(0.7, r * scale), 0, Math.PI * 2);
+            bCtx.fill();
+          };
+
+          for (const s of stemDots) {
+            const a = smoothstep(s.reveal, s.reveal + 0.05, p);
+            drawDot(s.x, s.y, s.color, s.r, a * 0.9);
+          }
+
+          const latAlpha = smoothstep(0.28, 0.44, p) * 0.42;
+          if (latAlpha > 0.01) {
+            bCtx.strokeStyle = `rgba(235, 240, 246, ${latAlpha})`;
+            bCtx.lineWidth = 1.0;
+            bCtx.beginPath();
+            for (const [x0, y0, x1, y1] of latticeSegments) {
+              bCtx.moveTo(cx + x0 * scale, cy + y0 * scale);
+              bCtx.lineTo(cx + x1 * scale, cy + y1 * scale);
+            }
+            bCtx.stroke();
+          }
+
+          for (const w of wrapperDots) {
+            const a = smoothstep(w.reveal, w.reveal + 0.1, p) * w.alpha;
+            const sway = Math.sin(t * 1.4 + w.y * 0.03) * 1.5;
+            drawDot(w.x + sway, w.y, [242, 240, 246], w.size, a);
+          }
+
+          for (const m of mintClusters) {
+            const a = smoothstep(m.reveal, m.reveal + 0.08, p);
+            const jx = Math.sin(t * 1.9 + m.phase) * 1.6;
+            drawDot(m.x + jx, m.y, m.color, m.size, a * 0.92);
+          }
+
+          const tulipSpread = smoothstep(0.14, 0.42, p);
+          for (const tl of tulips) {
+            const a = smoothstep(tl.reveal, tl.reveal + 0.07, p);
+            const x = tl.x + (tl.targetX - tl.x) * tulipSpread;
+            const y = tl.y + (tl.targetY - tl.y) * tulipSpread;
+            drawDot(x, y, tl.color, tl.size, a * 0.95);
+          }
+
+          for (const b of blooms) {
+            const a = smoothstep(b.reveal, b.reveal + 0.09, p);
+            const breathe = Math.sin(t * 2.0 + b.phase) * 1.2;
+            drawDot(b.x + breathe, b.y, b.color, b.size, a * 0.96);
+          }
+
+          for (const r of ribbonDots) {
+            const a = smoothstep(r.reveal, r.reveal + 0.07, p);
+            drawDot(r.x, r.y, r.color, r.size, a * 0.95);
+          }
+        }
+
+        requestAnimationFrame(renderBouquet);
+      }
+      requestAnimationFrame(renderBouquet);
+    </script>
+  </body>
 </html>
