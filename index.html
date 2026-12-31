@@ -11,7 +11,7 @@
         padding: 0;
       }
       html,
-      body { 
+      body {
         width: 100%;
         height: 100%;
         overflow: hidden;
@@ -148,6 +148,10 @@
         gap: 10px;
         margin-bottom: 20px;
       }
+      /* 2x2 balanced grid for the 4 surprise choices */
+      .choice-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
       .place-item {
         padding: 14px 8px;
         border-radius: 16px;
@@ -157,6 +161,10 @@
         font-size: 13px;
         font-weight: 600;
         color: #56273c;
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      }
+      .place-item:hover {
+        transform: translateY(-2px);
       }
       .place-item.selected {
         border-color: #df3d80;
@@ -182,9 +190,45 @@
       }
       #ringView {
         background: #020204;
+        color: #f4f7ff;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", monospace;
       }
       #bouquetView {
         background: #050508;
+      }
+      #specialView {
+        background: #040611;
+        font-family: 'Georgia', serif;
+      }
+      #specialCanvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+        cursor: crosshair;
+      }
+
+      /* Special View (New Year Eiffel Tower) UI */
+      .special-ui {
+        position: fixed;
+        bottom: 22px;
+        right: 18px;
+        display: flex;
+        gap: 8px;
+        z-index: 25;
+      }
+      .special-ui button {
+        background: rgba(15, 20, 40, 0.72);
+        color: #ffe299;
+        border: 1px solid rgba(255, 210, 110, 0.45);
+        padding: 8px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 13px;
+        backdrop-filter: blur(6px);
+      }
+      .special-ui button:hover {
+        background: rgba(255, 205, 95, 0.22);
       }
 
       .summary-pill {
@@ -481,11 +525,11 @@
           <button class="p-btn primary" id="toSurpriseBtn">Next →</button>
         </div>
 
-        <!-- NEW SLIDE: 3 Options (Heartbeat, Flowers, Ring) -->
+        <!-- 4 Options (Heartbeat, Flowers, Ring, Special for U) -->
         <div class="step-pane" data-step="4">
           <div class="planner-title">Pick your surprise ✨</div>
           <p class="planner-sub">Tap one to open it.</p>
-          <div class="place-grid">
+          <div class="place-grid choice-grid">
             <button type="button" class="place-item choice-item" data-choice="heartbeat">
               <span class="place-emoji">🫀</span>Heartbeat
             </button>
@@ -494,6 +538,9 @@
             </button>
             <button type="button" class="place-item choice-item" data-choice="ring">
               <span class="place-emoji">💍</span>Ring
+            </button>
+            <button type="button" class="place-item choice-item" data-choice="special">
+              <span class="place-emoji">❤️</span>Special for U
             </button>
           </div>
         </div>
@@ -563,6 +610,15 @@ while True:
       <canvas id="bouquetCanvas"></canvas>
     </div>
 
+    <!-- VIEW 4: Special for U (Happy New Year Partner — Eiffel Tower & Fireworks) -->
+    <div class="view-layer" id="specialView">
+      <div class="special-ui" id="specialUI">
+        <button id="specialReplayBtn">Replay</button>
+        <button id="specialHideUIBtn">Hide UI</button>
+      </div>
+      <canvas id="specialCanvas"></canvas>
+    </div>
+
     <!-- Personalize Modal -->
     <div class="modal-backdrop" id="modalBackdrop">
       <div class="modal">
@@ -597,10 +653,11 @@ while True:
       const heartView = document.getElementById('heartView');
       const ringView = document.getElementById('ringView');
       const bouquetView = document.getElementById('bouquetView');
+      const specialView = document.getElementById('specialView');
       const editBtn = document.getElementById('editBtn');
 
       let selectedPlace = 'Makkah Madinah';
-      let activeView = null; // 'heartbeat' | 'flowers' | 'ring'
+      let activeView = null; // 'heartbeat' | 'flowers' | 'ring' | 'special'
 
       function goPlannerStep(step) {
         stepPanes.forEach((pane, idx) => pane.classList.toggle('active', idx === step));
@@ -635,6 +692,7 @@ while True:
         heartView.classList.toggle('active', choice === 'heartbeat');
         bouquetView.classList.toggle('active', choice === 'flowers');
         ringView.classList.toggle('active', choice === 'ring');
+        specialView.classList.toggle('active', choice === 'special');
         editBtn.style.display = choice === 'heartbeat' ? 'grid' : 'none';
 
         plannerScreen.classList.add('hidden');
@@ -648,6 +706,10 @@ while True:
         } else if (choice === 'flowers') {
           resizeBouquet();
           bouquetStartTime = performance.now();
+        } else if (choice === 'special') {
+          specialResize();
+          specialReplay();
+          document.getElementById('specialUI').style.display = 'flex';
         }
       }
 
@@ -993,15 +1055,17 @@ while True:
                 rotY
               );
               const pr = project(r.x, r.y, r.z, fov, cx, cy);
-              if (!pr) continue;
-              if (!started) {
-                ctx.moveTo(pr.x, pr.y);
-                started = true;
-              } else ctx.lineTo(pr.x, pr.y);
+              if (pr) {
+                if (!started) {
+                  ctx.moveTo(pr.x, pr.y);
+                  started = true;
+                } else {
+                  ctx.lineTo(pr.x, pr.y);
+                }
+              }
             }
-            const cyanAlpha = 0.25 + camDepth * 0.45 + hb.val * 0.14;
-            ctx.strokeStyle = `rgba(92, 218, 255, ${Math.min(0.9, cyanAlpha)})`;
-            ctx.lineWidth = 1.2 + camDepth * 0.8;
+            ctx.strokeStyle = `rgba(180, 95, 255, ${0.22 * (1 - Math.min(0.6, camDepth * 0.5))})`;
+            ctx.lineWidth = 1.25;
             ctx.stroke();
           }
         }
@@ -1011,8 +1075,8 @@ while True:
       requestAnimationFrame(renderHeart);
 
       // ================= VIEW 2: RING (ASCII 3D Diamond Ring Animation) =================
-      const rCanvas = document.getElementById('ringCanvas');
-      const rCtx = rCanvas.getContext('2d');
+      const ringCanvas = document.getElementById('ringCanvas');
+      const rCtx = ringCanvas.getContext('2d');
 
       let rWidth = 0,
         rHeight = 0,
@@ -1022,17 +1086,17 @@ while True:
         rDpr = Math.min(window.devicePixelRatio || 1, 2);
         rWidth = window.innerWidth;
         rHeight = window.innerHeight;
-        rCanvas.width = Math.floor(rWidth * rDpr);
-        rCanvas.height = Math.floor(rHeight * rDpr);
+        ringCanvas.width = Math.floor(rWidth * rDpr);
+        ringCanvas.height = Math.floor(rHeight * rDpr);
         rCtx.setTransform(rDpr, 0, 0, rDpr, 0, 0);
       }
       resizeRing();
-      window.addEventListener('resize', resizeRing);
 
       const GLYPHS = ' .:-=+*#%@';
       const TAU = Math.PI * 2;
-      const rPoints = [];
+      const ringPoints = [];
 
+      // 1. Ring band (torus-like with slight thickness)
       const BAND_R = 1.05;
       const TUBE_R = 0.14;
       for (let i = 0; i < 64; i++) {
@@ -1046,10 +1110,11 @@ while True:
           const nx = Math.cos(phi) * Math.cos(theta);
           const ny = Math.cos(phi) * Math.sin(theta);
           const nz = Math.sin(phi);
-          rPoints.push({ x, y, z, nx, ny, nz, part: 'band', hOrder: (y + 1.2) / 2.4 });
+          ringPoints.push({ x, y, z, nx, ny, nz, part: 'band', hOrder: (y + 1.2) / 2.4 });
         }
       }
 
+      // 2. Four prongs holding the diamond
       const prongAngles = [0.4, Math.PI - 0.4, Math.PI + 0.4, TAU - 0.4];
       for (const a of prongAngles) {
         for (let s = 0; s <= 16; s++) {
@@ -1058,7 +1123,7 @@ while True:
           const x = Math.cos(a) * radius;
           const z = Math.sin(a) * radius;
           const y = 1.08 + t * 0.56;
-          rPoints.push({
+          ringPoints.push({
             x,
             y,
             z,
@@ -1071,19 +1136,21 @@ while True:
         }
       }
 
+      // 3. Faceted diamond (crown + pavilion)
       const SIDES = 12;
       for (let i = 0; i < SIDES; i++) {
         const a0 = (i / SIDES) * TAU;
         const a1 = ((i + 1) / SIDES) * TAU;
         const midA = (a0 + a1) * 0.5;
 
+        // Pavilion (pointy bottom -> girdle)
         for (let u = 0; u <= 8; u++) {
           const f = u / 8;
           const r = f * 0.52;
           const y = 1.04 + f * 0.34;
           for (let v = 0; v <= 4; v++) {
             const a = a0 + (a1 - a0) * (v / 4);
-            rPoints.push({
+            ringPoints.push({
               x: Math.cos(a) * r,
               y,
               z: Math.sin(a) * r,
@@ -1096,13 +1163,14 @@ while True:
           }
         }
 
+        // Crown (girdle -> table)
         for (let u = 0; u <= 7; u++) {
           const f = u / 7;
           const r = 0.52 * (1 - f * 0.56);
           const y = 1.38 + f * 0.28;
           for (let v = 0; v <= 4; v++) {
             const a = a0 + (a1 - a0) * (v / 4);
-            rPoints.push({
+            ringPoints.push({
               x: Math.cos(a) * r,
               y,
               z: Math.sin(a) * r,
@@ -1116,6 +1184,7 @@ while True:
         }
       }
 
+      // 4. Orbital sparkle particles
       const orbitDots = Array.from({ length: 240 }, (_, i) => {
         const ang = (i / 240) * TAU * 2;
         const rad = 1.55 + ((i * 37) % 100) * 0.008;
@@ -1131,7 +1200,7 @@ while True:
         rLastX = 0,
         rLastY = 0;
 
-      rCanvas.addEventListener('pointerdown', (e) => {
+      ringCanvas.addEventListener('pointerdown', (e) => {
         rDragging = true;
         rLastX = e.clientX;
         rLastY = e.clientY;
@@ -1152,6 +1221,7 @@ while True:
           const t = (now - ringStartTime) / 1000;
           const cycle = (t % 24.2) / 24.2;
 
+          // Bottom-to-top draw reveal + hold + reset
           const reveal =
             cycle < 0.14
               ? cycle / 0.14
@@ -1171,6 +1241,7 @@ while True:
           const scale = Math.min(rWidth, rHeight) * 0.25;
           const fov = 4.2;
 
+          // Moving key light + sparkle light
           const lx = Math.cos(t * 1.4) * 0.8;
           const ly = 0.65;
           const lz = Math.sin(t * 1.4) * 0.8;
@@ -1181,8 +1252,9 @@ while True:
           rCtx.textAlign = 'center';
           rCtx.textBaseline = 'middle';
 
+          // Projected ring glyphs
           const projected = [];
-          for (const p of rPoints) {
+          for (const p of ringPoints) {
             if (p.hOrder > reveal + 0.04) continue;
             const edgeBoost = Math.max(0, 1 - Math.abs(p.hOrder - reveal) * 14);
 
@@ -1230,6 +1302,7 @@ while True:
             rCtx.fillText(item.ch, item.px, item.py);
           }
 
+          // Orbital sparkle particles
           for (const d of orbitDots) {
             const ang = d.ang + t * 0.65;
             const ox = Math.cos(ang) * d.rad;
@@ -1246,6 +1319,7 @@ while True:
             rCtx.fillText(d.glyph, px, py);
           }
 
+          // Top diamond glint star
           if (reveal > 0.85) {
             const topR = rotate3D(0, 1.72, 0, rRotX, rRotY);
             const topS = fov / (fov - topR.z);
@@ -1268,8 +1342,8 @@ while True:
       requestAnimationFrame(renderRing);
 
       // ================= VIEW 3: FLOWERS (Particle Bouquet — Exact Sequence) =================
-      const bCanvas = document.getElementById('bouquetCanvas');
-      const bCtx = bCanvas.getContext('2d');
+      const bouquetCanvas = document.getElementById('bouquetCanvas');
+      const bCtx = bouquetCanvas.getContext('2d');
 
       let bWidth = 0,
         bHeight = 0,
@@ -1279,12 +1353,11 @@ while True:
         bDpr = Math.min(window.devicePixelRatio || 1, 2);
         bWidth = window.innerWidth;
         bHeight = window.innerHeight;
-        bCanvas.width = Math.floor(bWidth * bDpr);
-        bCanvas.height = Math.floor(bHeight * bDpr);
+        bouquetCanvas.width = Math.floor(bWidth * bDpr);
+        bouquetCanvas.height = Math.floor(bHeight * bDpr);
         bCtx.setTransform(bDpr, 0, 0, bDpr, 0, 0);
       }
       resizeBouquet();
-      window.addEventListener('resize', resizeBouquet);
 
       function mulberry32(seed) {
         let a = seed >>> 0;
@@ -1304,6 +1377,7 @@ while True:
         return t * t * (3 - 2 * t);
       };
 
+      // 1. Central stem + inner fan stems
       const stemDots = [];
       for (let i = 0; i < 160; i++) {
         const t = i / 159;
@@ -1317,6 +1391,7 @@ while True:
         });
       }
 
+      // 2. Upright tulip/bud core
       const tulips = [];
       const tulipSpecs = [
         [0, -112, 12, 0.0],
@@ -1348,6 +1423,7 @@ while True:
         }
       }
 
+      // 3. Mint/teal outer clusters
       const mintClusters = [];
       for (let c = 0; c < 17; c++) {
         const frac = c / 16;
@@ -1370,6 +1446,7 @@ while True:
         }
       }
 
+      // 4. Layered coral/peach roses & white/yellow daisies
       const blooms = [];
       const roseSpots = [
         [0, -82, 22, 34], [-58, -68, 18, 30], [58, -68, 18, 30],
@@ -1415,6 +1492,7 @@ while True:
         }
       }
 
+      // 5. Diamond lattice mesh
       const latticeSegments = [];
       const rows = 14;
       for (let r = 0; r < rows; r++) {
@@ -1435,6 +1513,7 @@ while True:
         }
       }
 
+      // 6. Stippled lace wrapper
       const wrapperDots = [];
       for (let i = 0; i < 2600; i++) {
         const t = rand();
@@ -1458,6 +1537,7 @@ while True:
         });
       }
 
+      // 7. Ribbon bow + two hanging crimson tails
       const ribbonDots = [];
       for (let i = 0; i < 320; i++) {
         const k = i / 319;
@@ -1490,23 +1570,23 @@ while True:
         }
       }
 
-      let dragX = 0,
-        dragY = 0,
-        targetDragX = 0,
-        targetDragY = 0;
+      let bDragX = 0,
+        bDragY = 0,
+        bTargetDragX = 0,
+        bTargetDragY = 0;
       let bDragging = false,
         bLastX = 0,
         bLastY = 0;
 
-      bCanvas.addEventListener('pointerdown', (e) => {
+      bouquetCanvas.addEventListener('pointerdown', (e) => {
         bDragging = true;
         bLastX = e.clientX;
         bLastY = e.clientY;
       });
       window.addEventListener('pointermove', (e) => {
         if (!bDragging) return;
-        targetDragX = Math.max(-140, Math.min(140, targetDragX + (e.clientX - bLastX) * 0.45));
-        targetDragY = Math.max(-90, Math.min(90, targetDragY + (e.clientY - bLastY) * 0.45));
+        bTargetDragX = Math.max(-140, Math.min(140, bTargetDragX + (e.clientX - bLastX) * 0.45));
+        bTargetDragY = Math.max(-90, Math.min(90, bTargetDragY + (e.clientY - bLastY) * 0.45));
         bLastX = e.clientX;
         bLastY = e.clientY;
       });
@@ -1523,16 +1603,16 @@ while True:
           const panX = Math.sin(smoothstep(0.66, 0.96, p) * Math.PI * 1.2) * -36;
           const panY = smoothstep(0.66, 0.94, p) * 54;
 
-          dragX += (targetDragX - dragX) * 0.08;
-          dragY += (targetDragY - dragY) * 0.08;
+          bDragX += (bTargetDragX - bDragX) * 0.08;
+          bDragY += (bTargetDragY - bDragY) * 0.08;
 
           bCtx.fillStyle = '#050508';
           bCtx.fillRect(0, 0, bWidth, bHeight);
 
           const baseScale = Math.min(bWidth, bHeight) / 470;
           const scale = baseScale * (1 + zoomIn);
-          const cx = bWidth * 0.5 + dragX + panX * scale;
-          const cy = bHeight * 0.52 + dragY + panY * scale;
+          const cx = bWidth * 0.5 + bDragX + panX * scale;
+          const cy = bHeight * 0.52 + bDragY + panY * scale;
 
           const drawDot = (x, y, col, r, alpha) => {
             if (alpha <= 0.02) return;
@@ -1594,6 +1674,482 @@ while True:
         requestAnimationFrame(renderBouquet);
       }
       requestAnimationFrame(renderBouquet);
+
+      // ================= VIEW 4: SPECIAL FOR U (Happy New Year Partner) =================
+      const specialCanvas = document.getElementById('specialCanvas');
+      const sCtx = specialCanvas.getContext('2d');
+
+      let sw, sh, horizonY, towerBaseY, towerHeight;
+      let sStars = [];
+      let sRockets = [];
+      let sParticles = [];
+      let sSparkles = [];
+      let sStartTime = performance.now();
+      let sLastAutoFirework = 0;
+
+      function specialResize() {
+        const dprS = Math.min(window.devicePixelRatio || 1, 2);
+        sw = window.innerWidth;
+        sh = window.innerHeight;
+        specialCanvas.width = Math.floor(sw * dprS);
+        specialCanvas.height = Math.floor(sh * dprS);
+        sCtx.setTransform(dprS, 0, 0, dprS, 0, 0);
+
+        horizonY = sh * 0.78;
+        towerBaseY = horizonY;
+        towerHeight = Math.min(sh * 0.62, sw * 0.95, 560);
+
+        sStars = Array.from({ length: 140 }, () => ({
+          x: Math.random() * sw,
+          y: Math.random() * horizonY * 0.92,
+          r: Math.random() * 1.6 + 0.3,
+          phase: Math.random() * Math.PI * 2,
+          speed: Math.random() * 1.8 + 0.6,
+        }));
+
+        sSparkles = Array.from({ length: 110 }, () => ({
+          t: Math.random(),
+          side: Math.random() * 2 - 1,
+          phase: Math.random() * Math.PI * 2,
+          speed: Math.random() * 6 + 3,
+          size: Math.random() * 2.2 + 0.8,
+        }));
+      }
+
+      window.addEventListener('resize', () => {
+        if (activeView === 'special') specialResize();
+        if (activeView === 'ring') resizeRing();
+        if (activeView === 'flowers') resizeBouquet();
+      });
+      specialResize();
+
+      function towerHalfWidth(t) {
+        return (
+          Math.pow(1 - t, 1.85) * (towerHeight * 0.27) +
+          towerHeight * 0.012 * (1 - t)
+        );
+      }
+
+      function drawTowerOn(c, baseX, baseY, sElapsed, isReflection = false) {
+        c.save();
+        c.translate(baseX, baseY);
+        if (isReflection) {
+          c.scale(1, -0.58);
+          c.globalAlpha = 0.38;
+        }
+
+        const H = towerHeight;
+        const steps = 26;
+
+        // Soft golden aura behind tower
+        const aura = c.createRadialGradient(
+          0,
+          -H * 0.42,
+          10,
+          0,
+          -H * 0.42,
+          H * 0.58
+        );
+        aura.addColorStop(0, 'rgba(255, 195, 80, 0.22)');
+        aura.addColorStop(0.55, 'rgba(255, 145, 45, 0.08)');
+        aura.addColorStop(1, 'rgba(255, 145, 45, 0)');
+        c.fillStyle = aura;
+        c.beginPath();
+        c.arc(0, -H * 0.42, H * 0.58, 0, Math.PI * 2);
+        c.fill();
+
+        // Main silhouette glow
+        c.shadowColor = '#ffbe4f';
+        c.shadowBlur = isReflection ? 8 : 16;
+        c.strokeStyle = '#ffd57a';
+        c.lineWidth = Math.max(1.2, H * 0.0045);
+
+        // Left & Right outer legs
+        for (const dir of [-1, 1]) {
+          c.beginPath();
+          for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const x = dir * towerHalfWidth(t);
+            const y = -t * H;
+            if (i === 0) c.moveTo(x, y);
+            else c.lineTo(x, y);
+          }
+          c.stroke();
+        }
+
+        // Criss-cross lattice ironwork
+        c.shadowBlur = isReflection ? 4 : 8;
+        c.lineWidth = Math.max(0.8, H * 0.0022);
+        c.strokeStyle = 'rgba(255, 206, 108, 0.85)';
+
+        for (let i = 0; i < steps - 1; i++) {
+          const t1 = i / steps;
+          const t2 = (i + 1) / steps;
+          const y1 = -t1 * H;
+          const y2 = -t2 * H;
+          const w1 = towerHalfWidth(t1);
+          const w2 = towerHalfWidth(t2);
+
+          if (t1 > 0.16) {
+            c.beginPath();
+            c.moveTo(-w1, y1);
+            c.lineTo(w1, y1);
+            c.stroke();
+
+            c.beginPath();
+            c.moveTo(-w1, y1);
+            c.lineTo(w2, y2);
+            c.moveTo(w1, y1);
+            c.lineTo(-w2, y2);
+            c.stroke();
+          } else {
+            const inner1 = w1 * 0.56;
+            const inner2 = w2 * 0.56;
+            for (const dir of [-1, 1]) {
+              c.beginPath();
+              c.moveTo(dir * w1, y1);
+              c.lineTo(dir * inner2, y2);
+              c.moveTo(dir * inner1, y1);
+              c.lineTo(dir * w2, y2);
+              c.stroke();
+            }
+          }
+        }
+
+        // Bottom arch
+        const archW = towerHalfWidth(0.0) * 0.58;
+        const archH = H * 0.15;
+        c.lineWidth = Math.max(1.4, H * 0.004);
+        c.strokeStyle = '#ffdfa0';
+        c.beginPath();
+        c.ellipse(0, 0, archW, archH, 0, Math.PI, 0, false);
+        c.stroke();
+
+        // Observation decks
+        const decks = [0.22, 0.44, 0.86];
+        decks.forEach((dt, idx) => {
+          const y = -dt * H;
+          const dw = towerHalfWidth(dt) + (idx === 2 ? H * 0.015 : H * 0.022);
+          const dh = H * (idx === 2 ? 0.018 : 0.022);
+          c.fillStyle = '#ffe29a';
+          c.fillRect(-dw, y - dh / 2, dw * 2, dh);
+        });
+
+        // Spire antenna
+        c.strokeStyle = '#fff0c2';
+        c.lineWidth = Math.max(1.5, H * 0.004);
+        c.beginPath();
+        c.moveTo(0, -H * 0.86);
+        c.lineTo(0, -H * 1.07);
+        c.stroke();
+
+        // Rotating lighthouse beacon at the top
+        if (!isReflection) {
+          const angle = Math.sin(sElapsed * 0.7) * 0.48;
+          c.save();
+          c.translate(0, -H * 0.92);
+          c.rotate(angle);
+          for (const dir of [-1, 1]) {
+            const beam = c.createLinearGradient(0, 0, dir * H * 1.15, 0);
+            beam.addColorStop(0, 'rgba(255, 240, 195, 0.36)');
+            beam.addColorStop(0.5, 'rgba(255, 215, 130, 0.08)');
+            beam.addColorStop(1, 'rgba(255, 215, 130, 0)');
+            c.fillStyle = beam;
+            c.beginPath();
+            c.moveTo(0, -3);
+            c.lineTo(dir * H * 1.15, -H * 0.14);
+            c.lineTo(dir * H * 1.15, H * 0.14);
+            c.lineTo(0, 3);
+            c.closePath();
+            c.fill();
+          }
+          c.restore();
+        }
+
+        // Champagne twinkling lights along tower
+        c.shadowBlur = 10;
+        for (const s of sSparkles) {
+          const tw = Math.sin(sElapsed * s.speed + s.phase);
+          if (tw > 0.25) {
+            const y = -s.t * H * 0.95;
+            const x = s.side * towerHalfWidth(s.t) * 0.88;
+            c.fillStyle = `rgba(255, 248, 220, ${(tw - 0.25) * 1.3})`;
+            c.beginPath();
+            c.arc(x, y, s.size * (0.7 + tw * 0.5), 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+
+        c.restore();
+      }
+
+      const sPalette = [
+        '#ffbe4f',
+        '#ff5f7e',
+        '#61c8ff',
+        '#b57cff',
+        '#ffe999',
+        '#5cffb0',
+      ];
+
+      function launchRocket(targetX, targetY) {
+        const startX =
+          targetX !== undefined
+            ? targetX + (Math.random() - 0.5) * 90
+            : sw * (0.12 + Math.random() * 0.76);
+        const tx =
+          targetX !== undefined ? targetX : startX + (Math.random() - 0.5) * 80;
+        const ty =
+          targetY !== undefined ? targetY : sh * (0.14 + Math.random() * 0.34);
+        const color = sPalette[Math.floor(Math.random() * sPalette.length)];
+        const duration = 0.75 + Math.random() * 0.25;
+
+        sRockets.push({
+          x: startX,
+          y: horizonY,
+          startX,
+          startY: horizonY,
+          tx,
+          ty,
+          age: 0,
+          duration,
+          color,
+        });
+      }
+
+      function explode(x, y, color) {
+        const count = 65 + Math.floor(Math.random() * 35);
+        for (let i = 0; i < count; i++) {
+          const angle =
+            (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.14;
+          const speed = 75 + Math.random() * 210;
+          sParticles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            decay: 0.45 + Math.random() * 0.45,
+            size: 1.4 + Math.random() * 2.1,
+            color: Math.random() > 0.22 ? color : '#fff4d2',
+            trail: [],
+          });
+        }
+      }
+
+      specialCanvas.addEventListener('pointerdown', (e) => {
+        if (activeView === 'special') {
+          launchRocket(e.clientX, Math.min(e.clientY, horizonY - 40));
+        }
+      });
+
+      function specialReplay() {
+        sStartTime = performance.now();
+        sRockets = [];
+        sParticles = [];
+        sLastAutoFirework = 0;
+      }
+
+      document
+        .getElementById('specialReplayBtn')
+        .addEventListener('click', specialReplay);
+
+      document
+        .getElementById('specialHideUIBtn')
+        .addEventListener('click', () => {
+          const ui = document.getElementById('specialUI');
+          ui.style.display = ui.style.display === 'none' ? 'flex' : 'none';
+        });
+
+      let sLastTime = performance.now();
+
+      function specialFrame(now) {
+        const dt = Math.min(0.05, (now - sLastTime) * 0.001);
+        sLastTime = now;
+
+        if (activeView === 'special') {
+          const sElapsed = (now - sStartTime) * 0.001;
+
+          // Midnight sky gradient
+          const sky = sCtx.createLinearGradient(0, 0, 0, horizonY);
+          sky.addColorStop(0, '#02040d');
+          sky.addColorStop(0.55, '#070b22');
+          sky.addColorStop(1, '#141736');
+          sCtx.fillStyle = sky;
+          sCtx.fillRect(0, 0, sw, horizonY);
+
+          // Stars
+          for (const st of sStars) {
+            const a = 0.35 + 0.65 * Math.sin(sElapsed * st.speed + st.phase);
+            sCtx.fillStyle = `rgba(225, 235, 255, ${a * 0.85})`;
+            sCtx.beginPath();
+            sCtx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+            sCtx.fill();
+          }
+
+          // Auto fireworks schedule
+          const interval = sElapsed > 4.2 ? 0.95 : 1.35;
+          if (sElapsed - sLastAutoFirework > interval) {
+            sLastAutoFirework = sElapsed;
+            launchRocket();
+            if (sElapsed > 5.5 && Math.random() > 0.45) {
+              launchRocket();
+            }
+          }
+
+          // Update & draw rockets
+          for (let i = sRockets.length - 1; i >= 0; i--) {
+            const r = sRockets[i];
+            r.age += dt;
+            const p = Math.min(1, r.age / r.duration);
+            const ease = 1 - Math.pow(1 - p, 2);
+            r.x = r.startX + (r.tx - r.startX) * ease;
+            r.y = r.startY + (r.ty - r.startY) * ease;
+
+            sCtx.save();
+            sCtx.fillStyle = '#fff1c9';
+            sCtx.shadowColor = r.color;
+            sCtx.shadowBlur = 12;
+            sCtx.beginPath();
+            sCtx.arc(r.x, r.y, 2.5, 0, Math.PI * 2);
+            sCtx.fill();
+            sCtx.restore();
+
+            if (p >= 1) {
+              explode(r.x, r.y, r.color);
+              sRockets.splice(i, 1);
+            }
+          }
+
+          // Update & draw firework particles
+          for (let i = sParticles.length - 1; i >= 0; i--) {
+            const pt = sParticles[i];
+            pt.trail.push({ x: pt.x, y: pt.y });
+            if (pt.trail.length > 5) pt.trail.shift();
+
+            pt.vx *= 0.982;
+            pt.vy = pt.vy * 0.982 + 115 * dt;
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            pt.life -= pt.decay * dt;
+
+            if (pt.life <= 0) {
+              sParticles.splice(i, 1);
+              continue;
+            }
+
+            sCtx.save();
+            sCtx.globalAlpha = Math.max(0, pt.life);
+            sCtx.strokeStyle = pt.color;
+            sCtx.lineWidth = pt.size * 0.85;
+            if (pt.trail.length > 1) {
+              sCtx.beginPath();
+              sCtx.moveTo(pt.trail[0].x, pt.trail[0].y);
+              for (let j = 1; j < pt.trail.length; j++) {
+                sCtx.lineTo(pt.trail[j].x, pt.trail[j].y);
+              }
+              sCtx.stroke();
+            }
+            sCtx.fillStyle = pt.color;
+            sCtx.shadowColor = pt.color;
+            sCtx.shadowBlur = 10;
+            sCtx.beginPath();
+            sCtx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+            sCtx.fill();
+            sCtx.restore();
+          }
+
+          // Eiffel Tower
+          drawTowerOn(sCtx, sw / 2, towerBaseY, sElapsed, false);
+
+          // Seine river water surface
+          const water = sCtx.createLinearGradient(0, horizonY, 0, sh);
+          water.addColorStop(0, '#0f1229');
+          water.addColorStop(1, '#03040c');
+          sCtx.fillStyle = water;
+          sCtx.fillRect(0, horizonY, sw, sh - horizonY);
+
+          // Reflected Eiffel Tower
+          sCtx.save();
+          sCtx.beginPath();
+          sCtx.rect(0, horizonY, sw, sh - horizonY);
+          sCtx.clip();
+          drawTowerOn(sCtx, sw / 2, horizonY + 4, sElapsed, true);
+
+          // Horizontal water shimmer ripples
+          for (let y = horizonY + 4; y < sh; y += 7) {
+            const wave = Math.sin(sElapsed * 2.5 + y * 0.12) * 0.5 + 0.5;
+            const dist = (y - horizonY) / (sh - horizonY);
+            const rw =
+              (1 - dist * 0.55) * towerHeight * 0.42 * (0.65 + wave * 0.5);
+            sCtx.fillStyle = `rgba(255, 200, 95, ${
+              0.06 + (1 - dist) * 0.08 * wave
+            })`;
+            sCtx.fillRect(
+              sw / 2 - rw / 2 + Math.sin(sElapsed * 3 + y * 0.2) * 14,
+              y,
+              rw,
+              2
+            );
+          }
+          sCtx.restore();
+
+          // Horizon glow line
+          const hLine = sCtx.createLinearGradient(
+            0,
+            horizonY - 2,
+            0,
+            horizonY + 4
+          );
+          hLine.addColorStop(0, 'rgba(255, 210, 120, 0)');
+          hLine.addColorStop(0.5, 'rgba(255, 210, 120, 0.55)');
+          hLine.addColorStop(1, 'rgba(255, 210, 120, 0)');
+          sCtx.fillStyle = hLine;
+          sCtx.fillRect(0, horizonY - 2, sw, 6);
+
+          // Cinematic ending reveal: "Happy New Year Partner"
+          if (sElapsed > 3.6) {
+            const t = Math.min(1, (sElapsed - 3.6) / 1.8);
+            const ease = 1 - Math.pow(1 - t, 3);
+            const fontSize = Math.max(26, Math.min(sw * 0.062, 62));
+
+            sCtx.save();
+            sCtx.globalAlpha = ease;
+            sCtx.translate(sw / 2, sh * 0.16 + (1 - ease) * 26);
+            sCtx.textAlign = 'center';
+            sCtx.textBaseline = 'middle';
+
+            const textGrad = sCtx.createLinearGradient(
+              -fontSize * 4,
+              0,
+              fontSize * 4,
+              0
+            );
+            textGrad.addColorStop(0, '#ffd275');
+            textGrad.addColorStop(0.5, '#fff6d6');
+            textGrad.addColorStop(1, '#ffb84d');
+
+            sCtx.font = `700 ${fontSize}px 'Georgia', serif`;
+            sCtx.shadowColor = 'rgba(255, 190, 70, 0.9)';
+            sCtx.shadowBlur = 24;
+            sCtx.fillStyle = textGrad;
+            sCtx.fillText('Happy New Year Partner', 0, 0);
+
+            sCtx.font = `400 ${Math.max(13, fontSize * 0.28)}px 'Georgia', serif`;
+            sCtx.fillStyle = 'rgba(255, 232, 180, 0.88)';
+            sCtx.shadowBlur = 10;
+            sCtx.fillText(
+              'Wishing you a sparkling year ahead',
+              0,
+              fontSize * 0.85
+            );
+            sCtx.restore();
+          }
+        }
+
+        requestAnimationFrame(specialFrame);
+      }
+      requestAnimationFrame(specialFrame);
     </script>
   </body>
 </html>
